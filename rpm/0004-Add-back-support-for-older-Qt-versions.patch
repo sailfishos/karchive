@@ -1,141 +1,152 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Marko Lemmetty <marko.lemmetty@jollamobile.com>
 Date: Wed, 28 Oct 2020 14:46:27 +0200
-Subject: [PATCH] Revert "Port away from deprecated methods in Qt 5.14"
+Subject: [PATCH] Add back support for older Qt versions
 
-This reverts commit a5013060b789ead2cb6f6718943e40c383502d56.
 ---
- autotests/karchivetest.cpp |  4 ++--
- src/k7zip.cpp              |  4 ++--
- src/karchive.cpp           | 10 +++++-----
- src/kzip.cpp               | 10 +++++-----
- 4 files changed, 14 insertions(+), 14 deletions(-)
+ autotests/karchivetest.cpp |  4 ++++
+ src/k7zip.cpp              |  8 ++++++++
+ src/karchive.cpp           | 16 ++++++++++++++++
+ src/kzip.cpp               | 14 ++++++++++++++
+ 4 files changed, 42 insertions(+)
 
 diff --git a/autotests/karchivetest.cpp b/autotests/karchivetest.cpp
-index 4faf6f0..014f3d6 100644
+index 4faf6f0..3ec27ad 100644
 --- a/autotests/karchivetest.cpp
 +++ b/autotests/karchivetest.cpp
-@@ -309,7 +309,7 @@ static void testCopyTo(KArchive *archive)
-     const QFileInfo fileInfo5(fileName);
-     QVERIFY(fileInfo5.exists());
-     QVERIFY(fileInfo5.isFile());
--    // Do not use fileInfo.symLinkTarget() for unix symlinks
-+    // Do not use fileInfo.readLink() for unix symlinks
-     // It returns the -full- path to the target, while we want the target string "as is".
-     QString symLinkTarget;
-     const QByteArray encodedFileName = QFile::encodeName(fileName);
-@@ -496,7 +496,7 @@ void KArchiveTest::testReadTar() // testCreateTarGz must have been run first.
+@@ -496,7 +496,11 @@ void KArchiveTest::testReadTar() // testCreateTarGz must have been run first.
      const QString owner = localFileData.owner();
      const QString group = localFileData.group();
      const QString emptyTime = QDateTime().toString(QStringLiteral("dd.MM.yyyy hh:mm:ss"));
--    const QDateTime creationTime = QFileInfo(fileName).birthTime();
++#if QT_VERSION >= QT_VERSION_CHECK(5, 10, 0)
+     const QDateTime creationTime = QFileInfo(fileName).birthTime();
++#else
 +    const QDateTime creationTime = QFileInfo(fileName).created();
++#endif
  
      // 1.6-1.7 ms per interaction, 2908428 instruction loads
      // After the "no tempfile when writing fix" this went down
 diff --git a/src/k7zip.cpp b/src/k7zip.cpp
-index fd2517c..95ce98e 100644
+index fd2517c..d50b152 100644
 --- a/src/k7zip.cpp
 +++ b/src/k7zip.cpp
-@@ -1131,7 +1131,7 @@ static uint toTimeT(const long long liTime)
+@@ -1131,7 +1131,11 @@ static uint toTimeT(const long long liTime)
  
      QDateTime t(QDate(year, month, day), QTime(hour, minute, second));
      t.setTimeSpec(Qt::UTC);
--    return t.toSecsSinceEpoch();
++#if QT_VERSION >= QT_VERSION_CHECK(5, 8, 0)
+     return t.toSecsSinceEpoch();
++#else
 +    return t.toTime_t();
++#endif
  }
  
  long long rtlSecondsSince1970ToSpecTime(quint32 seconds)
-@@ -1729,7 +1729,7 @@ void K7Zip::K7ZipPrivate::createItemsFromEntities(const KArchiveDirectory *dir,
+@@ -1729,7 +1733,11 @@ void K7Zip::K7ZipPrivate::createItemsFromEntities(const KArchiveDirectory *dir,
  
          fileInfo->path = path + entry->name();
          mTimesDefined.append(true);
--        mTimes.append(rtlSecondsSince1970ToSpecTime(entry->date().toSecsSinceEpoch()));
++#if QT_VERSION >= QT_VERSION_CHECK(5, 8, 0)
+         mTimes.append(rtlSecondsSince1970ToSpecTime(entry->date().toSecsSinceEpoch()));
++#else
 +        mTimes.append(rtlSecondsSince1970ToSpecTime(entry->date().toTime_t()));
++#endif
  
          if (entry->isFile()) {
              const K7ZipFileEntry *fileEntry = static_cast<const K7ZipFileEntry *>(entry);
 diff --git a/src/karchive.cpp b/src/karchive.cpp
-index 9bdffa2..dd5f10e 100644
+index 9bdffa2..346fc99 100644
 --- a/src/karchive.cpp
 +++ b/src/karchive.cpp
-@@ -277,7 +277,7 @@ bool KArchive::addLocalFile(const QString &fileName, const QString &destName)
- 
-     if (fileInfo.isSymLink()) {
-         QString symLinkTarget;
--        // Do NOT use fileInfo.symLinkTarget() for unix symlinks!
-+        // Do NOT use fileInfo.readLink() for unix symlinks!
-         // It returns the -full- path to the target, while we want the target string "as is".
- #if defined(Q_OS_UNIX) && !defined(Q_OS_OS2EMX)
-         const QByteArray encodedFileName = QFile::encodeName(fileName);
-@@ -307,7 +307,7 @@ bool KArchive::addLocalFile(const QString &fileName, const QString &destName)
+@@ -307,7 +307,11 @@ bool KArchive::addLocalFile(const QString &fileName, const QString &destName)
                              fi.st_mode,
                              fileInfo.lastRead(),
                              fileInfo.lastModified(),
--                            fileInfo.birthTime());
++#if QT_VERSION >= QT_VERSION_CHECK(5, 10, 0)
+                             fileInfo.birthTime());
++#else
 +                            fileInfo.created());
++#endif
      } /*end if*/
  
      qint64 size = fileInfo.size();
-@@ -321,7 +321,7 @@ bool KArchive::addLocalFile(const QString &fileName, const QString &destName)
+@@ -321,7 +325,11 @@ bool KArchive::addLocalFile(const QString &fileName, const QString &destName)
          return false;
      }
  
--    if (!prepareWriting(destName, fileInfo.owner(), fileInfo.group(), size, fi.st_mode, fileInfo.lastRead(), fileInfo.lastModified(), fileInfo.birthTime())) {
++#if QT_VERSION >= QT_VERSION_CHECK(5, 10, 0)
+     if (!prepareWriting(destName, fileInfo.owner(), fileInfo.group(), size, fi.st_mode, fileInfo.lastRead(), fileInfo.lastModified(), fileInfo.birthTime())) {
++#else
 +    if (!prepareWriting(destName, fileInfo.owner(), fileInfo.group(), size, fi.st_mode, fileInfo.lastRead(), fileInfo.lastModified(), fileInfo.created())) {
++#endif
          // qCWarning(KArchiveLog) << " prepareWriting" << destName << "failed";
          return false;
      }
-@@ -372,7 +372,7 @@ bool KArchive::addLocalDirectory(const QString &path, const QString &destName)
+@@ -372,7 +380,11 @@ bool KArchive::addLocalDirectory(const QString &path, const QString &destName)
                  if (STAT_METHOD(QFile::encodeName(fileName).constData(), &fi) != -1) {
                      perms = fi.st_mode;
                  }
--                writeDir(dest, fileInfo.owner(), fileInfo.group(), perms, fileInfo.lastRead(), fileInfo.lastModified(), fileInfo.birthTime());
++#if QT_VERSION >= QT_VERSION_CHECK(5, 10, 0)
+                 writeDir(dest, fileInfo.owner(), fileInfo.group(), perms, fileInfo.lastRead(), fileInfo.lastModified(), fileInfo.birthTime());
++#else
 +                writeDir(dest, fileInfo.owner(), fileInfo.group(), perms, fileInfo.lastRead(), fileInfo.lastModified(), fileInfo.created());
++#endif
                  // Recurse
                  addLocalDirectory(fileName, dest);
              }
-@@ -646,7 +646,7 @@ QDateTime KArchivePrivate::time_tToDateTime(uint time_t)
+@@ -646,7 +658,11 @@ QDateTime KArchivePrivate::time_tToDateTime(uint time_t)
      if (time_t == uint(-1)) {
          return QDateTime();
      }
--    return QDateTime::fromSecsSinceEpoch(time_t);
++#if QT_VERSION >= QT_VERSION_CHECK(5, 8, 0)
+     return QDateTime::fromSecsSinceEpoch(time_t);
++#else
 +    return QDateTime::fromTime_t(time_t);
++#endif
  }
  
  ////////////////////////////////////////////////////////////////////////
 diff --git a/src/kzip.cpp b/src/kzip.cpp
-index 771117f..5472e72 100644
+index 771117f..c7ba327 100644
 --- a/src/kzip.cpp
 +++ b/src/kzip.cpp
-@@ -68,7 +68,7 @@ static uint transformFromMsDos(const char *buffer)
+@@ -68,7 +68,11 @@ static uint transformFromMsDos(const char *buffer)
      QDate qd(y, o, d);
  
      QDateTime dt(qd, qt);
--    return dt.toSecsSinceEpoch();
++#if QT_VERSION >= QT_VERSION_CHECK(5, 8, 0)
+     return dt.toSecsSinceEpoch();
++#else
 +    return dt.toTime_t();
++#endif
  }
  
  // == parsing routines for zip headers
-@@ -952,7 +952,7 @@ bool KZip::closeArchive()
+@@ -952,7 +956,11 @@ bool KZip::closeArchive()
              extfield[4] = 1 | 2 | 4; // specify flags from local field
              // (unless I misread the spec)
              // provide only modification time
--            unsigned long time = (unsigned long)it.value()->date().toSecsSinceEpoch();
++#if QT_VERSION >= QT_VERSION_CHECK(5, 8, 0)
+             unsigned long time = (unsigned long)it.value()->date().toSecsSinceEpoch();
++#else
 +            unsigned long time = (unsigned long)it.value()->date().toTime_t();
++#endif
              extfield[5] = char(time);
              extfield[6] = char(time >> 8);
              extfield[7] = char(time >> 16);
-@@ -1068,9 +1068,9 @@ bool KZip::doPrepareWriting(const QString &name,
+@@ -1068,9 +1076,15 @@ bool KZip::doPrepareWriting(const QString &name,
          return false;
      }
  
--    uint atime = accessTime.toSecsSinceEpoch();
--    uint mtime = modificationTime.toSecsSinceEpoch();
--    uint ctime = creationTime.toSecsSinceEpoch();
++#if QT_VERSION >= QT_VERSION_CHECK(5, 8, 0)
+     uint atime = accessTime.toSecsSinceEpoch();
+     uint mtime = modificationTime.toSecsSinceEpoch();
+     uint ctime = creationTime.toSecsSinceEpoch();
++#else
 +    uint atime = accessTime.toTime_t();
 +    uint mtime = modificationTime.toTime_t();
 +    uint ctime = creationTime.toTime_t();
++#endif
  
      // Find or create parent dir
      KArchiveDirectory *parentDir = rootDir();

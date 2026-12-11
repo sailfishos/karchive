@@ -10,10 +10,9 @@ Source0:     %{name}-%{version}.tar.gz
 Patch1: 0001-Generate-pkg-config.patch
 Patch2: 0002-Keep-Qt5.6-requirement.patch
 Patch3: 0003-Add-an-option-to-automatically-rename-target-file-pa.patch
-Patch4: 0004-Revert-Port-away-from-deprecated-methods-in-Qt-5.14.patch
-Patch5: 0005-Revert-Port-to-QRandomGenerator-qrand-was-deprecated.patch
-Patch6: 0006-Revert-Make-it-compiles-without-foreach.patch
-Patch7: 0007-Make-unit-test-compile.patch
+Patch4: 0004-Add-back-support-for-older-Qt-versions.patch
+Patch5: 0005-Add-back-support-for-qrand.patch
+Patch6: 0006-Make-unit-test-compile.patch
 
 BuildRequires: cmake
 BuildRequires: extra-cmake-modules

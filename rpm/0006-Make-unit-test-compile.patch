@@ -8,7 +8,7 @@ Subject: [PATCH] Make unit test compile
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/autotests/kcompressiondevicetest.cpp b/autotests/kcompressiondevicetest.cpp
-index 53b04cb..2953d32 100644
+index c79584a..3e0dfde 100644
 --- a/autotests/kcompressiondevicetest.cpp
 +++ b/autotests/kcompressiondevicetest.cpp
 @@ -218,7 +218,7 @@ void KCompressionDeviceTest::testSeekReadUncompressedBuffer()
