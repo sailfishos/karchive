@@ -12,13 +12,13 @@ name of the written file or directory.
 
 Signed-off-by: Raine Makelainen <raine.makelainen@jolla.com>
 ---
- src/karchive.cpp        | 55 ++++++++++++++++++++++++++++++++++++++---
+ src/karchive.cpp        | 54 ++++++++++++++++++++++++++++++++++++++---
  src/karchivedirectory.h |  6 +++--
  src/karchivefile.h      |  6 +++--
- 3 files changed, 59 insertions(+), 8 deletions(-)
+ 3 files changed, 58 insertions(+), 8 deletions(-)
 
 diff --git a/src/karchive.cpp b/src/karchive.cpp
-index 3a55db3..ca632cf 100644
+index 3a55db3..9bdffa2 100644
 --- a/src/karchive.cpp
 +++ b/src/karchive.cpp
 @@ -835,9 +835,24 @@ static QFileDevice::Permissions withExecutablePerms(QFileDevice::Permissions fil
@@ -67,7 +67,7 @@ index 3a55db3..ca632cf 100644
      return false;
  }
  
-@@ -954,10 +979,22 @@ static bool sortByPosition(const KArchiveFile *file1, const KArchiveFile *file2)
+@@ -954,10 +979,21 @@ static bool sortByPosition(const KArchiveFile *file1, const KArchiveFile *file2)
      return file1->position() < file2->position();
  }
  
@@ -82,8 +82,7 @@ index 3a55db3..ca632cf 100644
 +
 +    int index = 1;
 +    while (destCandidate.exists() && autoRename) {
-+        destCandidate = requestedDestDirStr + QLatin1String("_") + QString().setNum(index);
-+        destCandidate.setPath(destDir);
++        destCandidate.setPath(requestedDestDirStr + QLatin1String("_") + QString().setNum(index));
 +        destDir = destCandidate.absolutePath();
 +        ++index;
 +    }
@@ -92,7 +91,7 @@ index 3a55db3..ca632cf 100644
  
      QList<const KArchiveFile *> fileList;
      QMap<qint64, QString> fileToDir;
-@@ -984,6 +1021,12 @@ bool KArchiveDirectory::copyTo(const QString &dest, bool recursiveCopy) const
+@@ -984,6 +1020,12 @@ bool KArchiveDirectory::copyTo(const QString &dest, bool recursiveCopy) const
              return false;
          }
  
@@ -105,7 +104,7 @@ index 3a55db3..ca632cf 100644
          const QStringList dirEntries = curDir->entries();
          for (QStringList::const_iterator it = dirEntries.begin(); it != dirEntries.end(); ++it) {
              const KArchiveEntry *curEntry = curDir->entry(*it);
-@@ -1025,6 +1068,10 @@ bool KArchiveDirectory::copyTo(const QString &dest, bool recursiveCopy) const
+@@ -1025,6 +1067,10 @@ bool KArchiveDirectory::copyTo(const QString &dest, bool recursiveCopy) const
          const KArchiveFile *f = *it;
          qint64 pos = f->position();
          if (!f->copyTo(fileToDir[pos])) {

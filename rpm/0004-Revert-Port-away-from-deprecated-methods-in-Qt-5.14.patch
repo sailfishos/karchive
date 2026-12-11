@@ -56,7 +56,7 @@ index fd2517c..95ce98e 100644
          if (entry->isFile()) {
              const K7ZipFileEntry *fileEntry = static_cast<const K7ZipFileEntry *>(entry);
 diff --git a/src/karchive.cpp b/src/karchive.cpp
-index ca632cf..8c8b716 100644
+index 9bdffa2..dd5f10e 100644
 --- a/src/karchive.cpp
 +++ b/src/karchive.cpp
 @@ -277,7 +277,7 @@ bool KArchive::addLocalFile(const QString &fileName, const QString &destName)
